@@ -63,7 +63,9 @@ entity: binary_sensor.oven_running
 # show_last_session: true # show the last session while idle (default)
 ```
 
-It shows a drawing of the appliance type (animated while running), current power, the session's duration, energy, cost and peak power, and the **power zones**: the session's peak power split into four 25 % bands, with the time and share of the session spent in each. Hover a bar for the band's average power and energy. Zone 1 includes pauses at 0 W, so the zone times add up to the session duration. Sessions recorded before 0.2.0 have no zone data.
+It shows a drawing of the appliance type (animated while running), current power, the session's duration, energy, cost and peak power, and the **power zones**: the session's peak power split into four 25 % bands, with the time and share of the session spent in each. Hover a bar for the band's average power and energy.
+
+Tap any part to open Home Assistant's more-info dialog: the appliance drawing or name opens the running sensor, the power value, peak tile and zones open the power sensor (with its history), the duration, energy and cost tiles open the matching current or last session sensor, and the "Last session" heading opens the sessions calendar. Zone 1 includes pauses at 0 W, so the zone times add up to the session duration. Sessions recorded before 0.2.0 have no zone data.
 
 ## Services
 

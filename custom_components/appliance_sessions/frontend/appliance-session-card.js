@@ -4,7 +4,7 @@
  * four power zones, each a quarter of the session's peak power.
  */
 
-const CARD_VERSION = "0.2.0";
+const CARD_VERSION = "0.2.1";
 
 // Ordinal one-hue ramp (validated): zone 1 -> zone 4
 const ZONE_COLORS = {
@@ -140,6 +140,7 @@ class ApplianceSessionCard extends HTMLElement {
     this._config = { show_last_session: true, ...config };
     this._key = null;
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+    this.connectedCallback();
     if (this._hass) this._render();
   }
 
@@ -205,6 +206,46 @@ class ApplianceSessionCard extends HTMLElement {
     return w >= 1000 ? `${this._num(w / 1000, 2)} kW` : `${this._num(w, 0)} W`;
   }
 
+  // Entities of the same appliance, found through the frontend entity registry
+  _sibling(key) {
+    const hass = this._hass;
+    const main = hass.entities?.[this._config.entity];
+    if (!main?.device_id) return undefined;
+    const hit = Object.values(hass.entities).find(
+      (e) => e.device_id === main.device_id && e.platform === "appliance_sessions" && e.translation_key === key
+    );
+    return hit?.entity_id;
+  }
+
+  _moreInfo(entityId) {
+    if (!entityId) return;
+    const ev = new Event("hass-more-info", { bubbles: true, composed: true });
+    ev.detail = { entityId };
+    this.dispatchEvent(ev);
+  }
+
+  _tap(entityId) {
+    return entityId ? `data-entity="${esc(entityId)}" role="button" tabindex="0"` : "";
+  }
+
+  connectedCallback() {
+    if (this._bound || !this.shadowRoot) return;
+    this._bound = true;
+    const open = (ev) => {
+      const el = ev.composedPath().find((n) => n.dataset?.entity);
+      if (!el) return;
+      ev.stopPropagation();
+      this._moreInfo(el.dataset.entity);
+    };
+    this.shadowRoot.addEventListener("click", open);
+    this.shadowRoot.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" || ev.key === " ") {
+        ev.preventDefault();
+        open(ev);
+      }
+    });
+  }
+
   _render() {
     const hass = this._hass;
     const cfg = this._config;
@@ -245,14 +286,16 @@ class ApplianceSessionCard extends HTMLElement {
       status = this._t("idle");
     }
 
+    const pre = isLast ? "last_session_" : "current_session_";
     const tiles = session
       ? [
-          [this._t("duration"), this._dur(session.duration_s)],
-          [this._t("energy"), `${this._num(session.energy_kwh, 2)} kWh`],
-          [this._t("cost"), this._money(session.cost, currency)],
-          [this._t("peak"), this._watts(session.peak_power_w || 0)],
+          [this._t("duration"), this._dur(session.duration_s), this._sibling(pre + "duration")],
+          [this._t("energy"), `${this._num(session.energy_kwh, 2)} kWh`, this._sibling(pre + "energy")],
+          [this._t("cost"), this._money(session.cost, currency), this._sibling(pre + "cost")],
+          [this._t("peak"), this._watts(session.peak_power_w || 0), a.power_entity],
         ]
       : null;
+    const calendar = this._sibling("sessions");
 
     const zones = session?.zones || [];
     const zoneRows = zones
@@ -316,26 +359,31 @@ class ApplianceSessionCard extends HTMLElement {
         .bar { height: 100%; border-radius: 0 4px 4px 0; transition: width .4s ease; }
         .zval { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
         .zval .pct { color: var(--secondary-text-color); font-size: .8em; }
+        [data-entity] { cursor: pointer; border-radius: 8px; outline: none; }
+        [data-entity]:focus-visible { box-shadow: 0 0 0 2px var(--primary-color); }
+        .tile[data-entity]:hover { background: var(--divider-color); }
+        .title[data-entity]:hover .name, .power[data-entity]:hover .v, .h[data-entity]:hover { text-decoration: underline; text-underline-offset: 3px; }
+        .zones[data-entity]:hover .track { filter: brightness(1.08); }
         .note, .empty { color: var(--secondary-text-color); font-size: .8em; }
         @media (max-width: 420px) { .tiles { grid-template-columns: repeat(2, 1fr); } }
       </style>
       <ha-card>
         <div class="head">
-          <div class="art ${running ? "on" : ""}"><svg viewBox="0 0 64 64" aria-hidden="true">${ART[type]}</svg></div>
-          <div class="title">
+          <div class="art ${running ? "on" : ""}" ${this._tap(cfg.entity)}><svg viewBox="0 0 64 64" aria-hidden="true">${ART[type]}</svg></div>
+          <div class="title" ${this._tap(cfg.entity)}>
             <div class="name">${esc(name)}</div>
             <div class="status">${esc(status)}</div>
           </div>
-          ${power != null ? `<div class="power"><span class="v">${esc(this._num(power, 0))}</span><span class="u">W</span></div>` : ""}
+          ${power != null ? `<div class="power" ${this._tap(a.power_entity)}><span class="v">${esc(this._num(power, 0))}</span><span class="u">W</span></div>` : ""}
         </div>
-        ${isLast ? `<div class="section"><span class="h">${esc(this._t("last"))}</span></div>` : ""}
-        ${tiles ? `<div class="tiles">${tiles.map(([l, v]) => `<div class="tile"><div class="l">${esc(l)}</div><div class="v">${esc(v)}</div></div>`).join("")}</div>` : `<div class="empty">${esc(this._t("noSessions"))}</div>`}
+        ${isLast ? `<div class="section"><span class="h" ${this._tap(calendar)}>${esc(this._t("last"))}</span></div>` : ""}
+        ${tiles ? `<div class="tiles">${tiles.map(([l, v, id]) => `<div class="tile" ${this._tap(id)}><div class="l">${esc(l)}</div><div class="v">${esc(v)}</div></div>`).join("")}</div>` : `<div class="empty">${esc(this._t("noSessions"))}</div>`}
         ${zones.length ? `
           <div class="section">
             <span class="h">${esc(this._t("zones"))}</span>
             <span class="s">${esc(this._t("ofPeak").replace("{peak}", this._watts(session.peak_power_w || 0)))}</span>
           </div>
-          <div class="zones">${zoneRows}</div>
+          <div class="zones" ${this._tap(a.power_entity)}>${zoneRows}</div>
           <div class="note">${esc(this._t("pauseNote"))}</div>` : ""}
       </ha-card>`;
   }
