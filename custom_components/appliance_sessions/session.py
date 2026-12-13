@@ -25,6 +25,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+import math
 from typing import Any
 import uuid
 
@@ -41,6 +42,37 @@ EVENT_DISCARDED = "discarded"
 # re-baselined, device replaced, ...). 20 kWh is far beyond any household
 # appliance between two updates.
 MAX_ENERGY_STEP_KWH = 20.0
+
+# Power histogram resolution (W) used for the power zones
+BIN_W = 10
+ZONE_COUNT = 4
+
+
+def compute_zones(hist: dict[int, float], peak: float, count: int = ZONE_COUNT) -> list[dict]:
+    """Split session time into equal power bands of the session's peak power.
+
+    Zone 1 covers 0-25 % of peak (including pauses at 0 W), zone 4 75-100 %.
+    """
+    if peak <= 0:
+        return []
+    acc = [[0.0, 0.0] for _ in range(count)]  # seconds, watt-seconds
+    for power, seconds in hist.items():
+        idx = 0 if power <= 0 else min(count - 1, max(0, math.ceil(power / peak * count) - 1))
+        acc[idx][0] += seconds
+        acc[idx][1] += power * seconds
+    total = sum(a[0] for a in acc) or 1.0
+    return [
+        {
+            "zone": i + 1,
+            "from_w": round(peak * i / count),
+            "to_w": round(peak * (i + 1) / count),
+            "seconds": round(sec),
+            "share": round(sec / total, 4),
+            "avg_w": round(ws / sec, 1) if sec > 0 else None,
+            "energy_kwh": round(ws / 3_600_000, 4),
+        }
+        for i, (sec, ws) in enumerate(acc)
+    ]
 
 
 @dataclass
@@ -82,6 +114,9 @@ class SessionTracker:
         self.energy = 0.0
         self.cost = 0.0
         self.peak_power = 0.0
+        self.hist: dict[int, float] = {}
+        # Time spent below the stop threshold; kept only if the session resumes
+        self.pending_hist: dict[int, float] = {}
 
     # ------------------------------------------------------------------ inputs
 
@@ -141,6 +176,9 @@ class SessionTracker:
             if power > cfg.stop_power:
                 self.phase = RUNNING
                 self.stop_since = None
+                for key, seconds in self.pending_hist.items():
+                    self.hist[key] = self.hist.get(key, 0.0) + seconds
+                self.pending_hist = {}
                 self.peak_power = max(self.peak_power, power)
 
         events.extend(self.tick(now))
@@ -194,6 +232,8 @@ class SessionTracker:
             "cost": round(self.cost, 4),
             "peak_power_w": round(self.peak_power, 1),
             "phase": self.phase,
+            # Like the duration, zones stop at the start of a pause in progress
+            "zones": compute_zones(self.hist, self.peak_power),
         }
 
     # ------------------------------------------------------------- persistence
@@ -209,6 +249,8 @@ class SessionTracker:
             "energy": self.energy,
             "cost": self.cost,
             "peak_power": self.peak_power,
+            "hist": {str(k): round(v, 1) for k, v in self.hist.items()},
+            "pending_hist": {str(k): round(v, 1) for k, v in self.pending_hist.items()},
         }
 
     def restore(self, data: dict[str, Any] | None) -> None:
@@ -223,6 +265,10 @@ class SessionTracker:
         self.energy = float(data.get("energy") or 0.0)
         self.cost = float(data.get("cost") or 0.0)
         self.peak_power = float(data.get("peak_power") or 0.0)
+        self.hist = {int(k): float(v) for k, v in (data.get("hist") or {}).items()}
+        self.pending_hist = {
+            int(k): float(v) for k, v in (data.get("pending_hist") or {}).items()
+        }
         if self.phase != IDLE and self.started is None:
             self._close()
         if self.phase == STARTING:
@@ -238,6 +284,8 @@ class SessionTracker:
         self.energy = 0.0
         self.cost = 0.0
         self.peak_power = 0.0
+        self.hist = {}
+        self.pending_hist = {}
 
     def _close(self) -> None:
         self.phase = IDLE
@@ -247,6 +295,8 @@ class SessionTracker:
         self.energy = 0.0
         self.cost = 0.0
         self.peak_power = 0.0
+        self.hist = {}
+        self.pending_hist = {}
 
     def _add_energy(self, kwh: float) -> None:
         self.energy += kwh
@@ -254,15 +304,17 @@ class SessionTracker:
             self.cost += kwh * self.last_price
 
     def _integrate(self, now: datetime) -> None:
-        """Integrate power when no energy counter is used."""
-        if self.config.use_energy_counter:
-            return
+        """Account the time since the last reading at the last known power."""
         if self.last_power is None or self.last_power_time is None:
             self.last_power_time = now
             return
         seconds = (now - self.last_power_time).total_seconds()
         if seconds > 0 and self.phase != IDLE:
-            self._add_energy(self.last_power * seconds / 3_600_000)
+            if not self.config.use_energy_counter:
+                self._add_energy(self.last_power * seconds / 3_600_000)
+            target = self.pending_hist if self.phase == STOPPING else self.hist
+            key = int(round(self.last_power / BIN_W)) * BIN_W
+            target[key] = target.get(key, 0.0) + seconds
         self.last_power_time = now
 
     def _finish(self) -> tuple[str, dict]:
@@ -275,6 +327,8 @@ class SessionTracker:
             "energy_kwh": round(self.energy, 4),
             "cost": round(self.cost, 4),
             "peak_power_w": round(self.peak_power, 1),
+            # The trailing pause (stop delay) is not part of the session
+            "zones": compute_zones(self.hist, self.peak_power),
         }
         record["avg_price"] = (
             round(self.cost / self.energy, 4) if self.energy > 0 else None

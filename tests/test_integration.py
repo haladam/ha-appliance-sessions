@@ -246,3 +246,48 @@ async def test_full_session(hass: HomeAssistant, freezer: FrozenDateTimeFactory)
     )
     await hass.async_block_till_done()
     assert hass.states.get("sensor.oven_sessions").state == "0"
+
+
+def test_power_zones():
+    from custom_components.appliance_sessions.session import compute_zones
+
+    t = _oven_tracker()
+    t.update_energy(T0, 1.0)
+    s = lambda m: T0 + timedelta(minutes=m)
+    t.update_power(s(0), 2000)       # 10 min at 2000 W -> zone 4
+    t.update_power(s(10), 1000)      # 10 min at 1000 W -> zone 2
+    t.update_power(s(20), 0)         # pause 5 min -> zone 1 (pending)
+    t.update_power(s(25), 1600)      # 5 min at 1600 W -> zone 4 (1600 > 1500)
+    snap = t.snapshot(s(28))
+    assert snap["zones"][3]["seconds"] == 10 * 60  # pending 1600 W part not yet accounted
+    t.update_energy(s(30), 2.0)
+    t.update_power(s(30), 0)         # final drop
+    rec = [r for k, r in t.tick(s(46)) if k == EVENT_ENDED][0]
+    z = {x["zone"]: x for x in rec["zones"]}
+    assert z[4]["seconds"] == 15 * 60
+    assert z[3]["seconds"] == 0
+    assert z[2]["seconds"] == 10 * 60
+    assert z[1]["seconds"] == 5 * 60  # the mid-session pause, not the trailing stop delay
+    assert sum(x["seconds"] for x in rec["zones"]) == rec["duration_s"]
+    assert z[4]["from_w"] == 1500 and z[4]["to_w"] == 2000
+    assert z[4]["avg_w"] == pytest.approx((2000 * 10 + 1600 * 5) / 15, abs=0.1)
+    assert compute_zones({}, 0) == []
+
+
+async def test_card_served(hass: HomeAssistant, hass_client):
+    entry = MockConfigEntry(
+        domain=DOMAIN, title="Oven", unique_id="sensor.oven_power",
+        data={"appliance_type": "oven", "power_entity": "sensor.oven_power",
+              "energy_entity": None, "price_entity": None, "fixed_price": 0.2, **PRESETS["oven"]},
+    )
+    entry.add_to_hass(hass)
+    hass.states.async_set("sensor.oven_power", "0", {"unit_of_measurement": "W"})
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    client = await hass_client()
+    resp = await client.get("/appliance_sessions/appliance-session-card.js")
+    assert resp.status == 200
+    assert "appliance-session-card" in await resp.text()
+    attrs = hass.states.get("binary_sensor.oven_running").attributes
+    assert attrs["session_entity"] == "sensor.oven_current_session_duration"
+    assert attrs["power_entity"] == "sensor.oven_power"

@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import voluptuous as vol
+
+from homeassistant.components.frontend import add_extra_js_url
+from homeassistant.components.http import StaticPathConfig
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
@@ -10,6 +15,7 @@ from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, Supp
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
+from homeassistant.loader import async_get_integration
 
 from .const import DOMAIN, SERVICE_GET_SESSIONS
 from .coordinator import ApplianceSessions
@@ -40,8 +46,25 @@ def _entries(hass: HomeAssistant, entry_id: str | None) -> list[ApplianceConfigE
     return entries
 
 
+CARD_FILE = "appliance-session-card.js"
+CARD_URL = f"/{DOMAIN}/{CARD_FILE}"
+
+
+async def _async_register_card(hass: HomeAssistant) -> None:
+    """Serve the Lovelace card and load it on every dashboard."""
+    integration = await async_get_integration(hass, DOMAIN)
+    path = Path(__file__).parent / "frontend" / CARD_FILE
+    await hass.http.async_register_static_paths(
+        [StaticPathConfig(CARD_URL, str(path), cache_headers=False)]
+    )
+    # Version in the URL so browsers pick up a new card after an update
+    add_extra_js_url(hass, f"{CARD_URL}?v={integration.version}")
+
+
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Register services."""
+    """Register services and the card."""
+    if hass.http is not None:
+        await _async_register_card(hass)
 
     async def get_sessions(call: ServiceCall) -> ServiceResponse:
         limit = call.data[ATTR_LIMIT]
@@ -89,6 +112,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ApplianceConfigEntry) ->
     await runtime.async_start()
     entry.runtime_data = runtime
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    # The running sensor links to the session sensor; refresh once all exist
+    runtime.async_notify()
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
     return True
 

@@ -195,6 +195,10 @@ class ApplianceSessions:
         return remove
 
     @callback
+    def async_notify(self) -> None:
+        self._notify()
+
+    @callback
     def _notify(self) -> None:
         for update in list(self._listeners):
             update()

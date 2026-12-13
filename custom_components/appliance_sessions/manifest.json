@@ -1,13 +1,18 @@
 {
   "domain": "appliance_sessions",
   "name": "Appliance Sessions",
-  "codeowners": ["@haladam"],
+  "codeowners": [
+    "@haladam"
+  ],
   "config_flow": true,
-  "dependencies": [],
+  "dependencies": [
+    "frontend",
+    "http"
+  ],
   "documentation": "https://github.com/haladam/ha-appliance-sessions",
   "integration_type": "helper",
   "iot_class": "calculated",
   "issue_tracker": "https://github.com/haladam/ha-appliance-sessions/issues",
   "requirements": [],
-  "version": "0.1.0"
+  "version": "0.2.0"
 }

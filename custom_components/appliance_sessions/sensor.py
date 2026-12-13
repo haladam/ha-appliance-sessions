@@ -92,6 +92,8 @@ SENSORS: tuple[ApplianceSensorDescription, ...] = (
         native_unit_of_measurement=UnitOfTime.MINUTES,
         suggested_display_precision=0,
         value_fn=lambda rt: _minutes(_current(rt, "duration_s")),
+        # Full live session (incl. power zones) for the Appliance Session card
+        attrs_fn=lambda rt: {"session": rt.current_session()},
     ),
     ApplianceSensorDescription(
         key="last_session_energy",
@@ -160,7 +162,7 @@ class ApplianceSensor(ApplianceEntity, SensorEntity):
 
     entity_description: ApplianceSensorDescription
     # The session list can be large; keep it out of the recorder database
-    _unrecorded_attributes = frozenset({"recent_sessions"})
+    _unrecorded_attributes = frozenset({"recent_sessions", "session"})
 
     def __init__(self, runtime: ApplianceSessions, description: ApplianceSensorDescription) -> None:
         super().__init__(runtime, description.key)

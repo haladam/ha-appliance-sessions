@@ -52,6 +52,19 @@ Defaults:
 
 Up to 1000 sessions per appliance are stored in `.storage/appliance_sessions.<entry_id>`. The log survives restarts; a session running during a restart continues.
 
+## Card
+
+The integration ships its own dashboard card and loads it automatically, no extra resource needed. Add it from the card picker (**Appliance Session**) or in YAML:
+
+```yaml
+type: custom:appliance-session-card
+entity: binary_sensor.oven_running
+# name: Oven              # optional
+# show_last_session: true # show the last session while idle (default)
+```
+
+It shows a drawing of the appliance type (animated while running), current power, the session's duration, energy, cost and peak power, and the **power zones**: the session's peak power split into four 25 % bands, with the time and share of the session spent in each. Hover a bar for the band's average power and energy. Zone 1 includes pauses at 0 W, so the zone times add up to the session duration. Sessions recorded before 0.2.0 have no zone data.
+
 ## Services
 
 `appliance_sessions.get_sessions` returns the log (optionally for one appliance, `limit` newest first):
