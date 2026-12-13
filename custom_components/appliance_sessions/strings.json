@@ -1,0 +1,183 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add appliance",
+        "description": "Track energy and cost per run of an appliance. Give it a power sensor; an energy counter makes the numbers exact.",
+        "data": {
+          "name": "Name",
+          "appliance_type": "Appliance type",
+          "power_entity": "Power sensor",
+          "energy_entity": "Energy sensor (optional)",
+          "price_entity": "Price sensor (optional)",
+          "fixed_price": "Fixed price per kWh (optional)"
+        },
+        "data_description": {
+          "appliance_type": "Sets sensible detection defaults on the next page.",
+          "power_entity": "Used to detect when a session starts and ends.",
+          "energy_entity": "Cumulative energy counter (kWh or Wh). Recommended. Without it, power is integrated.",
+          "price_entity": "Current electricity price. ct/kWh, currency/kWh and currency/MWh are converted automatically.",
+          "fixed_price": "Used when no price sensor is set. In your currency per kWh."
+        }
+      },
+      "detection": {
+        "title": "Session detection",
+        "description": "Defaults for this appliance type are filled in. Adjust if sessions start or end at the wrong time.",
+        "data": {
+          "start_power": "Start above",
+          "start_delay": "Start after",
+          "stop_power": "Stop below",
+          "stop_delay": "Stop after",
+          "min_duration": "Minimum duration",
+          "min_energy": "Minimum energy"
+        },
+        "data_description": {
+          "start_power": "A session starts when power stays above this value...",
+          "start_delay": "...for this long. Filters out short spikes. Energy is counted from the first crossing.",
+          "stop_power": "A session ends when power stays at or below this value...",
+          "stop_delay": "...for this long. Set it longer than the longest pause, e.g. oven thermostat or dishwasher drying.",
+          "min_duration": "Shorter sessions are discarded.",
+          "min_energy": "Sessions using less are discarded."
+        }
+      }
+    },
+    "error": {
+      "stop_above_start": "Stop threshold must not be above the start threshold."
+    },
+    "abort": {
+      "already_configured": "This power sensor is already used by another appliance."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Appliance settings",
+        "data": {
+          "power_entity": "Power sensor",
+          "energy_entity": "Energy sensor (optional)",
+          "price_entity": "Price sensor (optional)",
+          "fixed_price": "Fixed price per kWh (optional)",
+          "start_power": "Start above",
+          "start_delay": "Start after",
+          "stop_power": "Stop below",
+          "stop_delay": "Stop after",
+          "min_duration": "Minimum duration",
+          "min_energy": "Minimum energy"
+        },
+        "data_description": {
+          "power_entity": "Used to detect when a session starts and ends.",
+          "energy_entity": "Cumulative energy counter (kWh or Wh). Recommended. Without it, power is integrated.",
+          "price_entity": "Current electricity price. ct/kWh, currency/kWh and currency/MWh are converted automatically.",
+          "fixed_price": "Used when no price sensor is set. In your currency per kWh.",
+          "start_power": "A session starts when power stays above this value...",
+          "start_delay": "...for this long. Filters out short spikes. Energy is counted from the first crossing.",
+          "stop_power": "A session ends when power stays at or below this value...",
+          "stop_delay": "...for this long. Set it longer than the longest pause, e.g. oven thermostat or dishwasher drying.",
+          "min_duration": "Shorter sessions are discarded.",
+          "min_energy": "Sessions using less are discarded."
+        }
+      }
+    },
+    "error": {
+      "stop_above_start": "Stop threshold must not be above the start threshold."
+    }
+  },
+  "selector": {
+    "appliance_type": {
+      "options": {
+        "oven": "Oven",
+        "dishwasher": "Dishwasher",
+        "washing_machine": "Washing machine",
+        "dryer": "Dryer",
+        "cooktop": "Cooktop",
+        "other": "Other"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "running": {
+        "name": "Running",
+        "state_attributes": {
+          "phase": {
+            "name": "Phase",
+            "state": {
+              "idle": "Idle",
+              "starting": "Starting",
+              "running": "Running",
+              "stopping": "Finishing"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "current_session_energy": {
+        "name": "Current session energy"
+      },
+      "current_session_cost": {
+        "name": "Current session cost"
+      },
+      "current_session_duration": {
+        "name": "Current session duration"
+      },
+      "last_session_energy": {
+        "name": "Last session energy"
+      },
+      "last_session_cost": {
+        "name": "Last session cost"
+      },
+      "last_session_duration": {
+        "name": "Last session duration"
+      },
+      "last_session_end": {
+        "name": "Last session end"
+      },
+      "total_energy": {
+        "name": "Total session energy"
+      },
+      "total_cost": {
+        "name": "Total session cost"
+      },
+      "session_count": {
+        "name": "Sessions"
+      }
+    },
+    "calendar": {
+      "sessions": {
+        "name": "Sessions"
+      }
+    }
+  },
+  "services": {
+    "get_sessions": {
+      "name": "Get sessions",
+      "description": "Returns the session log of one or all appliances.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Appliance",
+          "description": "Leave empty for all appliances."
+        },
+        "limit": {
+          "name": "Limit",
+          "description": "Maximum number of sessions per appliance, newest first."
+        }
+      }
+    },
+    "clear_history": {
+      "name": "Clear history",
+      "description": "Deletes the session log and totals of an appliance.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Appliance",
+          "description": "The appliance to clear."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "entry_not_found": {
+      "message": "No loaded Appliance Sessions entry with ID {entry_id}."
+    }
+  }
+}

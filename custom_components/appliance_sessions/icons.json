@@ -1,0 +1,26 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "running": { "default": "mdi:power-plug-off-outline", "state": { "on": "mdi:power-plug" } }
+    },
+    "sensor": {
+      "current_session_energy": { "default": "mdi:lightning-bolt" },
+      "current_session_cost": { "default": "mdi:cash-clock" },
+      "current_session_duration": { "default": "mdi:timer-outline" },
+      "last_session_energy": { "default": "mdi:lightning-bolt-outline" },
+      "last_session_cost": { "default": "mdi:cash" },
+      "last_session_duration": { "default": "mdi:timer-check-outline" },
+      "last_session_end": { "default": "mdi:flag-checkered" },
+      "total_energy": { "default": "mdi:sigma" },
+      "total_cost": { "default": "mdi:cash-multiple" },
+      "session_count": { "default": "mdi:counter" }
+    },
+    "calendar": {
+      "sessions": { "default": "mdi:calendar-clock" }
+    }
+  },
+  "services": {
+    "get_sessions": { "service": "mdi:format-list-bulleted" },
+    "clear_history": { "service": "mdi:delete-sweep" }
+  }
+}

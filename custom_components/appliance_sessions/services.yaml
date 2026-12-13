@@ -1,0 +1,21 @@
+get_sessions:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: appliance_sessions
+    limit:
+      default: 20
+      selector:
+        number:
+          min: 1
+          max: 1000
+          mode: box
+
+clear_history:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: appliance_sessions

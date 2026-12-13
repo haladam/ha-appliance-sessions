@@ -1,0 +1,183 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Gerät hinzufügen",
+        "description": "Erfasst Energie und Kosten pro Gerätelauf. Ein Leistungssensor genügt; ein Energiezähler macht die Werte exakt.",
+        "data": {
+          "name": "Name",
+          "appliance_type": "Gerätetyp",
+          "power_entity": "Leistungssensor",
+          "energy_entity": "Energiesensor (optional)",
+          "price_entity": "Preissensor (optional)",
+          "fixed_price": "Fixer Preis pro kWh (optional)"
+        },
+        "data_description": {
+          "appliance_type": "Setzt passende Erkennungswerte auf der nächsten Seite.",
+          "power_entity": "Erkennt Beginn und Ende einer Sitzung.",
+          "energy_entity": "Kumulativer Energiezähler (kWh oder Wh). Empfohlen. Ohne ihn wird die Leistung integriert.",
+          "price_entity": "Aktueller Strompreis. ct/kWh, Währung/kWh und Währung/MWh werden automatisch umgerechnet.",
+          "fixed_price": "Wird verwendet, wenn kein Preissensor gesetzt ist. In deiner Währung pro kWh."
+        }
+      },
+      "detection": {
+        "title": "Sitzungserkennung",
+        "description": "Die Standardwerte für diesen Gerätetyp sind eingetragen. Anpassen, wenn Sitzungen zur falschen Zeit beginnen oder enden.",
+        "data": {
+          "start_power": "Start über",
+          "start_delay": "Start nach",
+          "stop_power": "Ende unter",
+          "stop_delay": "Ende nach",
+          "min_duration": "Mindestdauer",
+          "min_energy": "Mindestenergie"
+        },
+        "data_description": {
+          "start_power": "Eine Sitzung beginnt, wenn die Leistung über diesem Wert bleibt ...",
+          "start_delay": "... und zwar so lange. Filtert kurze Spitzen. Die Energie zählt ab dem ersten Überschreiten.",
+          "stop_power": "Eine Sitzung endet, wenn die Leistung auf oder unter diesem Wert bleibt ...",
+          "stop_delay": "... und zwar so lange. Länger als die längste Pause wählen, z. B. Backofen-Thermostat oder Trocknungsphase.",
+          "min_duration": "Kürzere Sitzungen werden verworfen.",
+          "min_energy": "Sitzungen mit weniger Verbrauch werden verworfen."
+        }
+      }
+    },
+    "error": {
+      "stop_above_start": "Die Endschwelle darf nicht über der Startschwelle liegen."
+    },
+    "abort": {
+      "already_configured": "Dieser Leistungssensor wird bereits von einem anderen Gerät verwendet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Geräteeinstellungen",
+        "data": {
+          "power_entity": "Leistungssensor",
+          "energy_entity": "Energiesensor (optional)",
+          "price_entity": "Preissensor (optional)",
+          "fixed_price": "Fixer Preis pro kWh (optional)",
+          "start_power": "Start über",
+          "start_delay": "Start nach",
+          "stop_power": "Ende unter",
+          "stop_delay": "Ende nach",
+          "min_duration": "Mindestdauer",
+          "min_energy": "Mindestenergie"
+        },
+        "data_description": {
+          "power_entity": "Erkennt Beginn und Ende einer Sitzung.",
+          "energy_entity": "Kumulativer Energiezähler (kWh oder Wh). Empfohlen. Ohne ihn wird die Leistung integriert.",
+          "price_entity": "Aktueller Strompreis. ct/kWh, Währung/kWh und Währung/MWh werden automatisch umgerechnet.",
+          "fixed_price": "Wird verwendet, wenn kein Preissensor gesetzt ist. In deiner Währung pro kWh.",
+          "start_power": "Eine Sitzung beginnt, wenn die Leistung über diesem Wert bleibt ...",
+          "start_delay": "... und zwar so lange. Filtert kurze Spitzen. Die Energie zählt ab dem ersten Überschreiten.",
+          "stop_power": "Eine Sitzung endet, wenn die Leistung auf oder unter diesem Wert bleibt ...",
+          "stop_delay": "... und zwar so lange. Länger als die längste Pause wählen, z. B. Backofen-Thermostat oder Trocknungsphase.",
+          "min_duration": "Kürzere Sitzungen werden verworfen.",
+          "min_energy": "Sitzungen mit weniger Verbrauch werden verworfen."
+        }
+      }
+    },
+    "error": {
+      "stop_above_start": "Die Endschwelle darf nicht über der Startschwelle liegen."
+    }
+  },
+  "selector": {
+    "appliance_type": {
+      "options": {
+        "oven": "Backofen",
+        "dishwasher": "Geschirrspüler",
+        "washing_machine": "Waschmaschine",
+        "dryer": "Trockner",
+        "cooktop": "Kochfeld",
+        "other": "Sonstiges"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "running": {
+        "name": "Läuft",
+        "state_attributes": {
+          "phase": {
+            "name": "Phase",
+            "state": {
+              "idle": "Aus",
+              "starting": "Startet",
+              "running": "Läuft",
+              "stopping": "Endet"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "current_session_energy": {
+        "name": "Aktuelle Sitzung Energie"
+      },
+      "current_session_cost": {
+        "name": "Aktuelle Sitzung Kosten"
+      },
+      "current_session_duration": {
+        "name": "Aktuelle Sitzung Dauer"
+      },
+      "last_session_energy": {
+        "name": "Letzte Sitzung Energie"
+      },
+      "last_session_cost": {
+        "name": "Letzte Sitzung Kosten"
+      },
+      "last_session_duration": {
+        "name": "Letzte Sitzung Dauer"
+      },
+      "last_session_end": {
+        "name": "Letzte Sitzung Ende"
+      },
+      "total_energy": {
+        "name": "Sitzungen Energie gesamt"
+      },
+      "total_cost": {
+        "name": "Sitzungen Kosten gesamt"
+      },
+      "session_count": {
+        "name": "Sitzungen"
+      }
+    },
+    "calendar": {
+      "sessions": {
+        "name": "Sitzungen"
+      }
+    }
+  },
+  "services": {
+    "get_sessions": {
+      "name": "Sitzungen abrufen",
+      "description": "Gibt das Sitzungsprotokoll eines oder aller Geräte zurück.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Gerät",
+          "description": "Leer lassen für alle Geräte."
+        },
+        "limit": {
+          "name": "Anzahl",
+          "description": "Maximale Anzahl Sitzungen pro Gerät, neueste zuerst."
+        }
+      }
+    },
+    "clear_history": {
+      "name": "Verlauf löschen",
+      "description": "Löscht Sitzungsprotokoll und Summen eines Geräts.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Gerät",
+          "description": "Das Gerät, dessen Verlauf gelöscht wird."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "entry_not_found": {
+      "message": "Kein geladener Appliance-Sessions-Eintrag mit ID {entry_id}."
+    }
+  }
+}
