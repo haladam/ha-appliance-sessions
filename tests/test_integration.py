@@ -287,6 +287,7 @@ async def test_card_served(hass: HomeAssistant, hass_client):
     client = await hass_client()
     resp = await client.get("/appliance_sessions/appliance-session-card.js")
     assert resp.status == 200
+    assert resp.headers["Cache-Control"] == "no-cache"
     assert "appliance-session-card" in await resp.text()
     attrs = hass.states.get("binary_sensor.oven_running").attributes
     assert attrs["session_entity"] == "sensor.oven_current_session_duration"

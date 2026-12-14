@@ -67,6 +67,8 @@ It shows a drawing of the appliance type (animated while running), current power
 
 Tap any part to open Home Assistant's more-info dialog: the appliance drawing or name opens the running sensor, the power value, peak tile and zones open the power sensor (with its history), the duration, energy and cost tiles open the matching current or last session sensor, and the "Last session" heading opens the sessions calendar. Zone 1 includes pauses at 0 W, so the zone times add up to the session duration. Sessions recorded before 0.2.0 have no zone data.
 
+Zone times are measured. Zone energies are estimated from power readings; when the session energy from the energy counter is higher (meters that report power only every few minutes), the card gives the difference to the zones in proportion to their energy, never letting a zone's average exceed its upper power limit, so the zones add up to the session energy.
+
 ## Services
 
 `appliance_sessions.get_sessions` returns the log (optionally for one appliance, `limit` newest first):

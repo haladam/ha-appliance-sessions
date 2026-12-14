@@ -4,7 +4,7 @@
  * four power zones, each a quarter of the session's peak power.
  */
 
-const CARD_VERSION = "0.2.1";
+const CARD_VERSION = "0.2.2";
 
 // Ordinal one-hue ramp (validated): zone 1 -> zone 4
 const ZONE_COLORS = {
@@ -246,6 +246,29 @@ class ApplianceSessionCard extends HTMLElement {
     });
   }
 
+  _fitZones(zones, total) {
+    const est = zones.map((z) => Math.max(z.energy_kwh || 0, 0));
+    const cap = zones.map((z, i) => Math.max((z.to_w * (z.seconds || 0)) / 3.6e6, est[i]));
+    const out = est.slice();
+    let rest = (total || 0) - est.reduce((a, b) => a + b, 0);
+    if (!(rest > 0)) return out; // only fill a shortfall; never take energy away
+    for (let round = 0; round < zones.length && rest > 1e-9; round++) {
+      const open = out.map((v, i) => i).filter((i) => cap[i] - out[i] > 1e-9);
+      if (!open.length) break;
+      const weight = open.reduce((a, i) => a + (est[i] || (zones[i].seconds || 0) * 1e-9), 0);
+      if (!(weight > 0)) break;
+      let used = 0;
+      for (const i of open) {
+        const want = (rest * (est[i] || (zones[i].seconds || 0) * 1e-9)) / weight;
+        const add = Math.min(want, cap[i] - out[i]);
+        out[i] += add;
+        used += add;
+      }
+      rest -= used;
+    }
+    return out;
+  }
+
   _render() {
     const hass = this._hass;
     const cfg = this._config;
@@ -298,12 +321,20 @@ class ApplianceSessionCard extends HTMLElement {
     const calendar = this._sibling("sessions");
 
     const zones = session?.zones || [];
+    // Zone energies are estimated from power readings, which can be sparse
+    // (meters that report only on change), while the session energy comes from
+    // the energy counter. Give the difference to the zones, in proportion to
+    // their energy, without any zone exceeding its upper power limit.
+    // Times stay as measured.
+    const zoneEnergy = this._fitZones(zones, session?.energy_kwh);
     const zoneRows = zones
       .map((z, i) => {
         const pct = Math.round((z.share || 0) * 100);
+        const kwh = zoneEnergy[i];
+        const avg = z.seconds > 0 ? (kwh * 3.6e6) / z.seconds : null;
         const tip = `Zone ${z.zone}: ${this._watts(z.from_w)}–${this._watts(z.to_w)}`
-          + (z.avg_w != null ? ` · ${this._t("avg")} ${this._watts(z.avg_w)}` : "")
-          + ` · ${this._num(z.energy_kwh || 0, 2)} kWh · ${this._dur(z.seconds)} (${pct} %)`;
+          + (avg != null ? ` · ${this._t("avg")} ${this._watts(avg)}` : "")
+          + ` · ${this._num(kwh, 2)} kWh · ${this._dur(z.seconds)} (${pct} %)`;
         return `
           <div class="zrow" title="${esc(tip)}">
             <div class="zlabel"><span class="zname"><span class="key" style="background:${colors[i]}"></span>Z${z.zone}</span>

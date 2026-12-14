@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from aiohttp import web
 import voluptuous as vol
 
 from homeassistant.components.frontend import add_extra_js_url
-from homeassistant.components.http import StaticPathConfig
+from homeassistant.components.http import KEY_HASS, HomeAssistantView
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
@@ -50,14 +51,30 @@ CARD_FILE = "appliance-session-card.js"
 CARD_URL = f"/{DOMAIN}/{CARD_FILE}"
 
 
+class _CardView(HomeAssistantView):
+    """Serve the card with no-cache, so an updated card loads without a restart."""
+
+    url = CARD_URL
+    name = f"{DOMAIN}:card"
+    requires_auth = False
+
+    def __init__(self, path: Path) -> None:
+        self._path = path
+
+    async def get(self, request: web.Request) -> web.Response:
+        hass = request.app[KEY_HASS]
+        body = await hass.async_add_executor_job(self._path.read_bytes)
+        return web.Response(
+            body=body,
+            content_type="application/javascript",
+            headers={"Cache-Control": "no-cache"},
+        )
+
+
 async def _async_register_card(hass: HomeAssistant) -> None:
     """Serve the Lovelace card and load it on every dashboard."""
     integration = await async_get_integration(hass, DOMAIN)
-    path = Path(__file__).parent / "frontend" / CARD_FILE
-    await hass.http.async_register_static_paths(
-        [StaticPathConfig(CARD_URL, str(path), cache_headers=False)]
-    )
-    # Version in the URL so browsers pick up a new card after an update
+    hass.http.register_view(_CardView(Path(__file__).parent / "frontend" / CARD_FILE))
     add_extra_js_url(hass, f"{CARD_URL}?v={integration.version}")
 
 
