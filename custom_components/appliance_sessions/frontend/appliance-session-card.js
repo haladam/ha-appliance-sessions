@@ -4,7 +4,7 @@
  * four power zones, each a quarter of the session's peak power.
  */
 
-const CARD_VERSION = "0.2.2";
+const CARD_VERSION = "0.3.0";
 
 // Ordinal one-hue ramp (validated): zone 1 -> zone 4
 const ZONE_COLORS = {
@@ -93,6 +93,14 @@ const ART = {
     <circle cx="19" cy="31" r="6" class="ring"/><circle cx="45" cy="31" r="6" class="ring"/>
     <circle cx="19" cy="46" r="5" class="ring"/><circle cx="45" cy="46" r="5" class="ring"/>
     <rect x="29" y="27" width="6" height="22" rx="2" class="soft"/>`,
+  "3d_printer": `
+    <rect x="8" y="6" width="48" height="52" rx="4"/>
+    <line x1="14" y1="14" x2="50" y2="14" class="soft"/>
+    <g class="head"><rect x="27" y="11" width="10" height="9" rx="2"/>
+      <path d="M30 20 h4 l-2 4z" class="fill"/></g>
+    <path class="hot layers" d="M24 44 h16 M23 41 h18 M25 38 h14"/>
+    <line x1="14" y1="47" x2="50" y2="47"/>
+    <line x1="18" y1="47" x2="18" y2="52" class="soft"/><line x1="46" y1="47" x2="46" y2="52" class="soft"/>`,
   other: `
     <path d="M24 6 v12 M40 6 v12"/>
     <rect x="16" y="18" width="32" height="18" rx="4"/>
@@ -361,6 +369,8 @@ class ApplianceSessionCard extends HTMLElement {
         .on svg .steam { opacity: .8; animation: rise 2.4s ease-in-out infinite; }
         .on svg .drops { opacity: 1; animation: fall 1.2s linear infinite; }
         .on svg .ring { stroke-width: 3.2; }
+        .on svg .head { animation: travel 2.6s ease-in-out infinite alternate; }
+        @keyframes travel { from { transform: translateX(-9px); } to { transform: translateX(9px); } }
         .on svg .spin { transform-origin: 32px 37px; animation: spin 2.5s linear infinite; }
         @keyframes glow { 50% { opacity: .35; } }
         @keyframes rise { 0% { transform: translateY(3px); opacity: 0; } 40% { opacity: .8; } 100% { transform: translateY(-3px); opacity: 0; } }

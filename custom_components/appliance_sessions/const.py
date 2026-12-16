@@ -33,6 +33,7 @@ APPLIANCE_TYPES = [
     "washing_machine",
     "dryer",
     "cooktop",
+    "3d_printer",
     "other",
 ]
 
@@ -78,6 +79,14 @@ PRESETS: dict[str, dict[str, float]] = {
         CONF_MIN_DURATION: 2 * 60,
         CONF_MIN_ENERGY: 0.02,
     },
+    "3d_printer": {
+        CONF_START_POWER: 20,  # idle with the printer on is about 5-10 W
+        CONF_START_DELAY: 30,
+        CONF_STOP_POWER: 15,
+        CONF_STOP_DELAY: 3 * 60,  # a plate swap between prints ends the session
+        CONF_MIN_DURATION: 5 * 60,
+        CONF_MIN_ENERGY: 0.01,
+    },
     "other": {
         CONF_START_POWER: 10,
         CONF_START_DELAY: 30,
@@ -94,5 +103,6 @@ TYPE_ICONS = {
     "washing_machine": "mdi:washing-machine",
     "dryer": "mdi:tumble-dryer",
     "cooktop": "mdi:pot-steam",
+    "3d_printer": "mdi:printer-3d",
     "other": "mdi:power-plug",
 }

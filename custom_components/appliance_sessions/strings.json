@@ -90,6 +90,7 @@
         "washing_machine": "Washing machine",
         "dryer": "Dryer",
         "cooktop": "Cooktop",
+        "3d_printer": "3D printer",
         "other": "Other"
       }
     }

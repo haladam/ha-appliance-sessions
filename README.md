@@ -37,6 +37,7 @@ Defaults:
 | Washing machine | > 10 W for 60 s | ≤ 5 W | 10 min |
 | Dryer | > 50 W for 60 s | ≤ 10 W | 5 min |
 | Cooktop | > 50 W for 10 s | ≤ 20 W | 10 min |
+| 3D printer | > 20 W for 30 s | ≤ 15 W | 3 min |
 | Other | > 10 W for 30 s | ≤ 5 W | 5 min |
 
 ## Entities (per appliance)

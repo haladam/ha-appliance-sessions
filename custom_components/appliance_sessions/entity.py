@@ -23,7 +23,7 @@ class ApplianceEntity(Entity):
             identifiers={(DOMAIN, runtime.entry.entry_id)},
             name=runtime.name,
             manufacturer="Appliance Sessions",
-            model=runtime.appliance_type.replace("_", " ").capitalize(),
+            model=runtime.appliance_type.replace("_", " ").capitalize().replace("3d ", "3D "),
             entry_type=DeviceEntryType.SERVICE,
         )
 
